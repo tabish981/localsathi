@@ -341,15 +341,9 @@ export default function CityGuide() {
       try {
         await fetch(`/api/user/${userId}/badge`, {
           method: "POST",
-          headers: { 
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}` 
-          },
-          body: JSON.stringify({
-            name: "Mumbai Explorer",
-            icon: "🏆",
-            description: "Unlocked for favoriting 3 iconic places!"
-          })
+          headers: {
+            "Authorization": `Bearer ${token}`
+          }
         });
       } catch (err) {
         console.error("Badge unlock failed:", err);
@@ -373,6 +367,9 @@ export default function CityGuide() {
         body: JSON.stringify({ placeKey })
       });
       const updatedFavs = await res.json();
+      if (!res.ok || !Array.isArray(updatedFavs)) {
+        throw new Error(updatedFavs.message || "Unable to update favorites.");
+      }
       setUserFavorites(updatedFavs);
       checkBadges(updatedFavs);
     } catch (err) {
