@@ -108,7 +108,7 @@ export default function Suggestion() {
     setLoadingReviews(true);
     setReviews([]);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/reviews/${place.placeId}`);
+      const res = await fetch(`/api/reviews/${place.placeId}`);
       if (res.ok) {
         const data = await res.json();
         setReviews(data);
@@ -131,7 +131,7 @@ export default function Suggestion() {
         rating: reviewForm.rating,
         comment: reviewForm.comment
       };
-      const res = await fetch((import.meta.env.VITE_API_URL || "http://localhost:5000") + "/api/reviews", {
+      const res = await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)

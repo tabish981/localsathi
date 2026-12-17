@@ -65,7 +65,7 @@ export default function Home() {
 
       if (userId && token) {
         try {
-          const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/auth/profile/${userId}`, {
+          const res = await fetch(`/api/auth/profile/${userId}`, {
             method: "GET",
             headers: {
               Authorization: `Bearer ${token}`,
@@ -93,7 +93,7 @@ export default function Home() {
 
     const fetchFeedbacks = async () => {
       try {
-        const res = await fetch((import.meta.env.VITE_API_URL || "http://localhost:5000") + "/api/feedback");
+        const res = await fetch("/api/feedback");
         if (res.ok) setFeedbacks(await res.json());
       } catch (err) {
         console.error("Failed to fetch feedback", err);

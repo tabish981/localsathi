@@ -45,7 +45,7 @@ export default function Profile() {
       console.log(`Fetching profile for UID: ${userId} with token: ${token.substring(0, 10)}...`);
 
       try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/auth/profile/${userId}`, {
+        const res = await fetch(`/api/auth/profile/${userId}`, {
           method: "GET",
           headers: {
             "Authorization": `Bearer ${token}`,
@@ -81,7 +81,7 @@ export default function Profile() {
 
         // 🟢 Fetch Background Stats (Non-blocking)
         try {
-          const tripsRes = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/trips/${userId}`, {
+          const tripsRes = await fetch(`/api/trips/${userId}`, {
             headers: { "Authorization": `Bearer ${token}` }
           });
 
@@ -115,7 +115,7 @@ export default function Profile() {
     const token = localStorage.getItem("token");
 
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/auth/profile/${user._id}`, {
+      const res = await fetch(`/api/auth/profile/${user._id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -149,7 +149,7 @@ export default function Profile() {
     if (window.confirm("Are you sure you want to delete your account? This action cannot be undone.")) {
       const token = localStorage.getItem("token");
       try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/user/${user._id}`, {
+        const res = await fetch(`/api/user/${user._id}`, {
           method: "DELETE",
           headers: {
             "Authorization": `Bearer ${token}`
