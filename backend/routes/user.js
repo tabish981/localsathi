@@ -13,25 +13,49 @@ router.put("/:id", auth, async (req, res) => {
       return res.status(403).json({ message: "Access denied." });
     }
 
-    const { name, email, username, phone, dob, avatar, gender, budget, bio } = req.body || {};
+    const body = req.body || {};
+    const updates = {};
 
-    if (username || email) {
-      const existingUser = await User.findOne({
-        $or: [
-          ...(email ? [{ email }] : []),
-          ...(username ? [{ username }] : [])
-        ],
-        _id: { $ne: req.params.id }
-      });
-
-      if (existingUser) {
-        return res.status(400).json({ message: "Username or email already in use." });
+    if (body.name !== undefined) {
+      if (typeof body.name !== "string" || body.name.trim().length < 2 || body.name.trim().length > 60) {
+        return res.status(400).json({ message: "Invalid name." });
       }
+      updates.name = body.name.trim();
+    }
+    if (body.phone !== undefined) {
+      if (typeof body.phone !== "string" || body.phone.length > 30) {
+        return res.status(400).json({ message: "Invalid phone number." });
+      }
+      updates.phone = body.phone.trim();
+    }
+    if (body.dob !== undefined) {
+      if (typeof body.dob !== "string" || body.dob.length > 20) {
+        return res.status(400).json({ message: "Invalid date of birth." });
+      }
+      updates.dob = body.dob.trim();
+    }
+    if (body.avatar !== undefined) {
+      if (typeof body.avatar !== "string" || body.avatar.length > 2000) {
+        return res.status(400).json({ message: "Invalid avatar." });
+      }
+      updates.avatar = body.avatar;
+    }
+    if (body.gender !== undefined) {
+      if (!["male", "female", "other"].includes(body.gender)) {
+        return res.status(400).json({ message: "Invalid gender." });
+      }
+      updates.gender = body.gender;
+    }
+    if (body.bio !== undefined) {
+      if (typeof body.bio !== "string" || body.bio.length > 200) {
+        return res.status(400).json({ message: "Bio must not exceed 200 characters." });
+      }
+      updates.bio = body.bio.trim();
     }
 
     const updatedUser = await User.findByIdAndUpdate(
       req.params.id,
-      { $set: { name, email, username, phone, dob, avatar, gender, budget, bio } },
+      { $set: updates },
       { new: true, runValidators: true }
     ).select("-password -resetPasswordToken -resetPasswordExpires");
 
