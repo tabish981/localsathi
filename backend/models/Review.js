@@ -1,6 +1,10 @@
 const mongoose = require("mongoose");
 
 const ReviewSchema = new mongoose.Schema({
+  userId: {
+    type: String,
+    index: true
+  },
   placeId: {
     type: String,
     required: true,
