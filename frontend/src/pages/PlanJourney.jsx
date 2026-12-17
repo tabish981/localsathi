@@ -757,7 +757,7 @@ export default function PlanJourney() {
 
       const userId = localStorage.getItem("userId");
       if (userId) {
-        fetch((import.meta.env.VITE_API_URL || "http://localhost:5000") + "/api/trips", {
+        fetch("/api/trips", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
