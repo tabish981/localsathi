@@ -15,9 +15,16 @@ export default function PreviousTrips() {
   useEffect(() => {
     const fetchTrips = async () => {
       try {
-        const res = await fetch("/api/trips/me", { headers: { "Authorization": `Bearer ${token}` } });
+        if (!token) {
+          setTrips([]);
+          return;
+        }
+        const res = await fetch("/api/trips/me", {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        if (!res.ok) throw new Error("Unable to fetch trip history.");
         const data = await res.json();
-        setTrips(data);
+        setTrips(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error("Error fetching trips:", err);
       } finally {
@@ -28,12 +35,14 @@ export default function PreviousTrips() {
   }, [token]);
 
   const clearAll = async () => {
+    if (!token) return;
     if (!window.confirm("Are you sure you want to clear all trip history?")) return;
     try {
-      await fetch("/api/trips/me", {
+      const response = await fetch("/api/trips/me", {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${token}` }
       });
+      if (!response.ok) throw new Error("Unable to clear trip history.");
       setTrips([]);
     } catch (err) {
       console.error("Error clearing trips:", err);
