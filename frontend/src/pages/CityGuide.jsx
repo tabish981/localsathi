@@ -311,7 +311,7 @@ export default function CityGuide() {
     const fetchUserData = async () => {
       if (!userId || !token) return;
       try {
-        const res = await fetch(`${}/api/user/${userId}`, {
+        const res = await fetch(`/api/user/${userId}`, {
           headers: { "Authorization": `Bearer ${token}` }
         });
         const data = await res.json();
@@ -323,7 +323,7 @@ export default function CityGuide() {
 
     const fetchReviews = async () => {
       try {
-        const res = await fetch(`${}/api/reviews/general_mumbai`);
+        const res = await fetch(`/api/reviews/general_mumbai`);
         const data = await res.json();
         setReviews(data);
       } catch (err) {
@@ -339,7 +339,7 @@ export default function CityGuide() {
   const checkBadges = async (updatedFavorites) => {
     if (updatedFavorites.length >= 3) {
       try {
-        await fetch(`${}/api/user/${userId}/badge`, {
+        await fetch(`/api/user/${userId}/badge`, {
           method: "POST",
           headers: { 
             "Content-Type": "application/json",
@@ -364,7 +364,7 @@ export default function CityGuide() {
     }
 
     try {
-      const res = await fetch(`${}/api/user/${userId}/favorite`, {
+      const res = await fetch(`/api/user/${userId}/favorite`, {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
@@ -385,7 +385,7 @@ export default function CityGuide() {
     if (!userId) return alert("Login to post reviews!");
     setIsSubmitting(true);
     try {
-      await fetch(() + "/api/reviews", {
+      await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -401,7 +401,7 @@ export default function CityGuide() {
       setNewReview({ rating: 5, comment: "" });
       
       // Refresh reviews
-      const res = await fetch(`${}/api/reviews/general_mumbai`);
+      const res = await fetch(`/api/reviews/general_mumbai`);
       const data = await res.json();
       setReviews(data);
     } catch (err) {
