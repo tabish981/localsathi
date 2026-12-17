@@ -70,7 +70,7 @@ const Settings = ({ isDarkMode, setIsDarkMode }) => {
       message: t("delete_account_confirm"),
       confirmAction: async () => {
         try {
-          const response = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/user/${userId}`, {
+          const response = await fetch(`/api/user/${userId}`, {
             method: "DELETE",
             headers: {
               "Authorization": `Bearer ${token}`,
