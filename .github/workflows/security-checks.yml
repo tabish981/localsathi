@@ -10,7 +10,7 @@ on:
       - ".github/workflows/security-checks.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   backend:
@@ -33,6 +33,17 @@ jobs:
       - name: Check backend dependency vulnerabilities
         working-directory: backend
         run: npm audit --audit-level=moderate
+
+      - name: Commit the generated backend lockfile
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          if ! git diff --quiet -- backend/package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add backend/package-lock.json
+            git commit -m "chore: sync backend dependency lockfile"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
 
       - name: Check backend JavaScript syntax
         working-directory: backend
