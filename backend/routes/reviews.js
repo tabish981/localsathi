@@ -46,6 +46,7 @@ router.post("/", auth, async (req, res) => {
     }
 
     const savedReview = await Review.create({
+      userId: req.user.id,
       placeId: placeId.trim(),
       placeName: placeName.trim(),
       userName: user.name,
