@@ -1,6 +1,6 @@
 # LocalSathi API security and endpoint reference
 
-This document describes the API routes mounted by `backend/server.js`. Requests use JSON unless stated otherwise.
+This document describes the API routes mounted by `backend/server.js`. Requests use JSON unless stated otherwise. Keep this contract aligned with frontend API calls when routes are changed.
 
 ## Authentication
 
