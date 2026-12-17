@@ -159,7 +159,7 @@ export default function Suggestion() {
   };
 
   const openInGoogleMaps = (lat, lng) => {
-    window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`, "_blank");
+    window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`, "_blank", "noopener,noreferrer");
   };
 
   return (
