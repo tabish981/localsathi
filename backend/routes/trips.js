@@ -1,24 +1,52 @@
 const router = require("express").Router();
 const Trip = require("../models/Trip");
+const auth = require("../middleware/auth");
 
-/* Save trip */
-router.post("/", async (req, res) => {
-  const trip = new Trip(req.body);
-  await trip.save();
-  res.json(trip);
+// Create a trip for the authenticated account. Never trust a client-supplied userId.
+router.post("/", auth, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const fields = ["from", "to", "mode", "distance", "cost"];
+    const values = {};
+
+    for (const field of fields) {
+      if (typeof body[field] !== "string" || body[field].trim().length === 0 || body[field].length > 120) {
+        return res.status(400).json({ message: `Invalid ${field} value.` });
+      }
+      values[field] = body[field].trim();
+    }
+
+    const trip = await Trip.create({ ...values, userId: req.user.id });
+    return res.status(201).json(trip);
+  } catch (err) {
+    console.error("Trip Create Error:", err.message);
+    return res.status(500).json({ message: "Unable to save trip." });
+  }
 });
 
-/* Get user trips */
-router.get("/:userId", async (req, res) => {
-  const trips = await Trip.find({ userId: req.params.userId })
-    .sort({ createdAt: -1 });
-  res.json(trips);
+// The authenticated user's trip history.
+router.get("/me", auth, async (req, res) => {
+  try {
+    const trips = await Trip.find({ userId: req.user.id })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean();
+    return res.json(trips);
+  } catch (err) {
+    console.error("Trip Fetch Error:", err.message);
+    return res.status(500).json({ message: "Unable to fetch trips." });
+  }
 });
 
-/* Clear all */
-router.delete("/:userId", async (req, res) => {
-  await Trip.deleteMany({ userId: req.params.userId });
-  res.json({ success: true });
+// Delete only the authenticated user's trip history.
+router.delete("/me", auth, async (req, res) => {
+  try {
+    await Trip.deleteMany({ userId: req.user.id });
+    return res.json({ success: true });
+  } catch (err) {
+    console.error("Trip Delete Error:", err.message);
+    return res.status(500).json({ message: "Unable to clear trip history." });
+  }
 });
 
 module.exports = router;
