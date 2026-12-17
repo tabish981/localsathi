@@ -5,6 +5,14 @@ import { loadGoogleMaps } from "../utils/LoadGoogleMaps";
 import { MdDirections, MdRoute, MdStar, MdDirectionsWalk } from "react-icons/md";
 import "../styles/nearby.css";
 
+const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;"
+}[char]));
+
 const FILTER_KEYWORDS = {
   transport: "bus stop railway station metro station",
   food: "restaurant cafe street food fast food bakery sweets dessert food court",
@@ -129,8 +137,8 @@ export default function Nearby() {
 
       infoWindowRef.current.setContent(`
         <div style="font-family:Inter,sans-serif;max-width:220px;color:#0f172a;padding:2px;">
-          <div style="font-weight:800;font-size:14px;margin-bottom:4px;">${place.name}</div>
-          <div style="font-size:12px;color:#475569;margin-bottom:6px;">${place.address || ""}</div>
+          <div style="font-weight:800;font-size:14px;margin-bottom:4px;">${escapeHtml(place.name)}</div>
+          <div style="font-size:12px;color:#475569;margin-bottom:6px;">${escapeHtml(place.address || "")}</div>
           <div style="display:flex;gap:8px;align-items:center;font-size:12px;margin-bottom:8px;">
             ${ratingHtml}
             ${openBadgeHtml}
