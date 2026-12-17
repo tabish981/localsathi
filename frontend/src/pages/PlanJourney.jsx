@@ -12,6 +12,14 @@ import {
 } from "react-icons/md";
 import "../styles/planJourney.css";
 
+const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;"
+}[char]));
+
 export default function PlanJourney() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -441,8 +449,8 @@ export default function PlanJourney() {
 
       infoWindowRef.current.setContent(`
         <div style="font-family:Inter,sans-serif;max-width:210px;color:#0f172a;">
-          <div style="font-weight:800;font-size:14px;margin-bottom:4px;">${place.name}</div>
-          <div style="font-size:12px;color:#475569;margin-bottom:6px;">${place.vicinity || ""}</div>
+          <div style="font-weight:800;font-size:14px;margin-bottom:4px;">${escapeHtml(place.name)}</div>
+          <div style="font-size:12px;color:#475569;margin-bottom:6px;">${escapeHtml(place.vicinity || "")}</div>
           <div style="display:flex;gap:8px;font-size:12px;margin-bottom:8px;">
             <span>⭐ ${place.rating || "New"}</span>
             ${statusHtml}
