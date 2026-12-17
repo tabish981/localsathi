@@ -755,13 +755,15 @@ export default function PlanJourney() {
       setSelectedMode(firstMode);
       mapNavigation(firstMode, true, resolvedFrom, resolvedTo, g, mapOverride, rendererOverride);
 
-      const userId = localStorage.getItem("userId");
-      if (userId) {
+      const token = localStorage.getItem("token");
+      if (token) {
         fetch("/api/trips", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
           body: JSON.stringify({
-            userId,
             from: fromRef.current?.value || "Current Location",
             to: toRef.current?.value || "Destination",
             mode: firstMode,
