@@ -15,7 +15,7 @@ export default function PreviousTrips() {
   useEffect(() => {
     const fetchTrips = async () => {
       try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/trips/${userId}`);
+        const res = await fetch(`${}/api/trips/${userId}`);
         const data = await res.json();
         setTrips(data);
       } catch (err) {
@@ -30,7 +30,7 @@ export default function PreviousTrips() {
   const clearAll = async () => {
     if (!window.confirm("Are you sure you want to clear all trip history?")) return;
     try {
-      await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/trips/${userId}`, {
+      await fetch(`${}/api/trips/${userId}`, {
         method: "DELETE"
       });
       setTrips([]);
