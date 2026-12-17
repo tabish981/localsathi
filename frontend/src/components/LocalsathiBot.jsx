@@ -98,7 +98,7 @@ const LocalsathiBot = () => {
 
     // 2. Otherwise, ask Gemini for general Mumbai knowledge
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/chat`, {
+      const response = await fetch(`/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: userMsg.text })
