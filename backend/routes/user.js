@@ -191,8 +191,10 @@ router.delete("/:id", auth, async (req, res) => {
     await Trip.deleteMany({ userId: req.params.id });
     await Feedback.deleteMany({ userId: req.params.id });
 
+    await Review.deleteMany({ userId: req.params.id });
+    // Remove legacy reviews created before review ownership IDs were stored.
     if (targetUser.username) {
-      await Review.deleteMany({ userName: targetUser.username });
+      await Review.deleteMany({ userName: targetUser.username, userId: { $exists: false } });
     }
 
     await User.findByIdAndDelete(req.params.id);
