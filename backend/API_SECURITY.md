@@ -53,7 +53,7 @@ Review and feedback creation now require a valid JWT. The backend derives the re
 
 ## Deployment notes and remaining controls
 
-- Backend dependency versions are defined in `package.json`; CI refreshes the backend lockfile after dependency changes.
+- Backend dependency versions are defined in `package.json`; regenerate and commit `backend/package-lock.json` whenever those dependencies change.
 
 - The in-process rate-limit store is per server process. On serverless hosting, it is not a global limit across all instances. Use a shared Redis-compatible store or provider-level WAF/rate limiting for production-wide enforcement.
 - CORS controls browser access; it is not API authentication. Protected endpoints still verify JWTs.
