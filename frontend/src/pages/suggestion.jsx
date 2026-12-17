@@ -122,6 +122,11 @@ export default function Suggestion() {
   const submitReview = async (e) => {
     e.preventDefault();
     if (!reviewForm.comment.trim()) return;
+    const token = localStorage.getItem("token");
+    if (!token) {
+      alert("Please login to post a review.");
+      return;
+    }
     setSubmittingReview(true);
     try {
       const payload = {
@@ -133,13 +138,19 @@ export default function Suggestion() {
       };
       const res = await fetch("/api/reviews", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
         body: JSON.stringify(payload)
       });
       if (res.ok) {
         const newReview = await res.json();
         setReviews([newReview, ...reviews]);
         setReviewForm({ rating: 5, comment: "" });
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        alert(errorData.error || errorData.message || "Failed to submit review.");
       }
     } catch (err) {
       console.error("Failed to submit review", err);
@@ -148,7 +159,7 @@ export default function Suggestion() {
   };
 
   const openInGoogleMaps = (lat, lng) => {
-    window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`, "_blank");
+    window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`, "_blank", "noopener,noreferrer");
   };
 
   return (

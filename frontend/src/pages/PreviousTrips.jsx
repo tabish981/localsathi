@@ -10,14 +10,21 @@ export default function PreviousTrips() {
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const userId = localStorage.getItem("userId");
+  const token = localStorage.getItem("token");
 
   useEffect(() => {
     const fetchTrips = async () => {
       try {
-        const res = await fetch(`/api/trips/${userId}`);
+        if (!token) {
+          setTrips([]);
+          return;
+        }
+        const res = await fetch("/api/trips/me", {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        if (!res.ok) throw new Error("Unable to fetch trip history.");
         const data = await res.json();
-        setTrips(data);
+        setTrips(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error("Error fetching trips:", err);
       } finally {
@@ -25,14 +32,17 @@ export default function PreviousTrips() {
       }
     };
     fetchTrips();
-  }, [userId]);
+  }, [token]);
 
   const clearAll = async () => {
+    if (!token) return;
     if (!window.confirm("Are you sure you want to clear all trip history?")) return;
     try {
-      await fetch(`/api/trips/${userId}`, {
-        method: "DELETE"
+      const response = await fetch("/api/trips/me", {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
       });
+      if (!response.ok) throw new Error("Unable to clear trip history.");
       setTrips([]);
     } catch (err) {
       console.error("Error clearing trips:", err);

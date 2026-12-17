@@ -1,4 +1,4 @@
-// Vercel Function: securely proxy browser API calls to the private backend service.
+// Vercel Function: proxy only same-site /api requests to the configured backend.
 module.exports = async function handler(req, res) {
   const backendUrl = process.env.BACKEND_URL;
 
@@ -8,25 +8,46 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  try {
-    const targetUrl = new URL(req.url, backendUrl);
-    const headers = new Headers();
+  const allowedMethods = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
+  if (!allowedMethods.has(req.method)) {
+    res.setHeader("Allow", [...allowedMethods].join(", "));
+    return res.status(405).json({ message: "Method not allowed." });
+  }
 
-    for (const [name, value] of Object.entries(req.headers)) {
-      if (value == null || ["host", "connection", "content-length"].includes(name.toLowerCase())) {
-        continue;
-      }
-      if (Array.isArray(value)) {
-        for (const item of value) headers.append(name, item);
-      } else {
-        headers.set(name, value);
-      }
+  try {
+    const backend = new URL(backendUrl);
+    if (backend.protocol !== "https:" && process.env.NODE_ENV === "production") {
+      return res.status(500).json({ message: "Backend URL must use HTTPS in production." });
+    }
+
+    const incomingPath = new URL(req.url, "https://localsathi.invalid");
+    if (!incomingPath.pathname.startsWith("/api/")) {
+      return res.status(400).json({ message: "Invalid API path." });
+    }
+
+    const targetUrl = new URL(`${incomingPath.pathname}${incomingPath.search}`, backend);
+    if (targetUrl.origin !== backend.origin) {
+      return res.status(400).json({ message: "Invalid backend target." });
+    }
+
+    // Forward only headers the API needs. Never forward host/proxy/hop-by-hop headers.
+    const headers = new Headers();
+    for (const name of ["accept", "content-type", "authorization", "origin", "user-agent"]) {
+      const value = req.headers[name];
+      if (typeof value === "string") headers.set(name, value);
     }
 
     let body;
     if (req.method !== "GET" && req.method !== "HEAD") {
       const chunks = [];
-      for await (const chunk of req) chunks.push(chunk);
+      let totalBytes = 0;
+      for await (const chunk of req) {
+        totalBytes += chunk.length;
+        if (totalBytes > 12 * 1024) {
+          return res.status(413).json({ message: "Request body is too large." });
+        }
+        chunks.push(chunk);
+      }
       body = Buffer.concat(chunks);
     }
 
@@ -37,22 +58,17 @@ module.exports = async function handler(req, res) {
     });
 
     res.status(upstream.status);
-
     upstream.headers.forEach((value, name) => {
-      if (!["transfer-encoding", "content-encoding", "content-length", "connection"].includes(name.toLowerCase())) {
+      const lowerName = name.toLowerCase();
+      if (!["transfer-encoding", "content-encoding", "content-length", "connection", "keep-alive", "upgrade", "trailer"].includes(lowerName)) {
         res.setHeader(name, value);
       }
     });
 
-    if (typeof upstream.headers.getSetCookie === "function") {
-      const cookies = upstream.headers.getSetCookie();
-      if (cookies.length) res.setHeader("set-cookie", cookies);
-    }
-
     const responseBody = Buffer.from(await upstream.arrayBuffer());
     return res.send(responseBody);
   } catch (error) {
-    console.error("LocalSathi backend proxy error:", error);
+    console.error("LocalSathi backend proxy error:", error.message);
     return res.status(502).json({ message: "Unable to reach the LocalSathi backend." });
   }
 };

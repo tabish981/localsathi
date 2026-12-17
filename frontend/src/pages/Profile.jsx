@@ -81,7 +81,7 @@ export default function Profile() {
 
         // 🟢 Fetch Background Stats (Non-blocking)
         try {
-          const tripsRes = await fetch(`/api/trips/${userId}`, {
+          const tripsRes = await fetch("/api/trips/me", {
             headers: { "Authorization": `Bearer ${token}` }
           });
 

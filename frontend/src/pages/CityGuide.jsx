@@ -341,15 +341,9 @@ export default function CityGuide() {
       try {
         await fetch(`/api/user/${userId}/badge`, {
           method: "POST",
-          headers: { 
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}` 
-          },
-          body: JSON.stringify({
-            name: "Mumbai Explorer",
-            icon: "🏆",
-            description: "Unlocked for favoriting 3 iconic places!"
-          })
+          headers: {
+            "Authorization": `Bearer ${token}`
+          }
         });
       } catch (err) {
         console.error("Badge unlock failed:", err);
@@ -373,6 +367,9 @@ export default function CityGuide() {
         body: JSON.stringify({ placeKey })
       });
       const updatedFavs = await res.json();
+      if (!res.ok || !Array.isArray(updatedFavs)) {
+        throw new Error(updatedFavs.message || "Unable to update favorites.");
+      }
       setUserFavorites(updatedFavs);
       checkBadges(updatedFavs);
     } catch (err) {
@@ -382,12 +379,15 @@ export default function CityGuide() {
 
   const submitReview = async (e) => {
     e.preventDefault();
-    if (!userId) return alert("Login to post reviews!");
+    if (!userId || !token) return alert("Please login to post reviews!");
     setIsSubmitting(true);
     try {
-      await fetch("/api/reviews", {
+      const reviewResponse = await fetch("/api/reviews", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
         body: JSON.stringify({
           placeId: "general_mumbai",
           placeName: "Mumbai Guide",
@@ -396,6 +396,10 @@ export default function CityGuide() {
           comment: newReview.comment
         })
       });
+      if (!reviewResponse.ok) {
+        const errorData = await reviewResponse.json().catch(() => ({}));
+        throw new Error(errorData.message || errorData.error || "Failed to post review.");
+      }
       alert("Review posted! 🗣️");
       setShowReviewModal(false);
       setNewReview({ rating: 5, comment: "" });
