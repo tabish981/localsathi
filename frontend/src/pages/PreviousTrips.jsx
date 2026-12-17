@@ -10,12 +10,12 @@ export default function PreviousTrips() {
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const userId = localStorage.getItem("userId");
+  const token = localStorage.getItem("token");
 
   useEffect(() => {
     const fetchTrips = async () => {
       try {
-        const res = await fetch(`/api/trips/${userId}`);
+        const res = await fetch("/api/trips/me", { headers: { "Authorization": `Bearer ${token}` } });
         const data = await res.json();
         setTrips(data);
       } catch (err) {
@@ -25,13 +25,14 @@ export default function PreviousTrips() {
       }
     };
     fetchTrips();
-  }, [userId]);
+  }, [token]);
 
   const clearAll = async () => {
     if (!window.confirm("Are you sure you want to clear all trip history?")) return;
     try {
-      await fetch(`/api/trips/${userId}`, {
-        method: "DELETE"
+      await fetch("/api/trips/me", {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
       });
       setTrips([]);
     } catch (err) {
