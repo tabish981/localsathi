@@ -23,19 +23,22 @@ const Feedback = () => {
       return;
     }
 
+    const token = localStorage.getItem("token");
+    if (!token) {
+      alert("Please login before submitting feedback.");
+      return;
+    }
+
     setIsSubmitting(true);
-    const feedbackData = { 
-      userId: localStorage.getItem("userId") || "", 
-      userName: localStorage.getItem("userName") || "Anonymous User",
-      rating, 
-      problem, 
-      suggestion 
-    };
+    const feedbackData = { rating, problem, suggestion };
 
     try {
       const response = await fetch("/api/feedback", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
         body: JSON.stringify(feedbackData),
       });
 
