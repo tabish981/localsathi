@@ -1,10 +1,10 @@
 const mongoose = require("mongoose");
 
 const contactSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  email: { type: String, required: true },
-  subject: { type: String },
-  message: { type: String, required: true },
+  name: { type: String, required: true, trim: true, maxlength: 80 },
+  email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254 },
+  subject: { type: String, default: "", trim: true, maxlength: 120 },
+  message: { type: String, required: true, trim: true, maxlength: 5000 },
   createdAt: { type: Date, default: Date.now }
 });
 
