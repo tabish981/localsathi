@@ -33,7 +33,7 @@ export default function Signup() {
         formData.name.toLowerCase().replace(/\s+/g, "") +
         Math.floor(Math.random() * 1000);
 
-      const res = await fetch(() + "/api/auth/signup", {
+      const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
