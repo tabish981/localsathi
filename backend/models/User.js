@@ -5,88 +5,88 @@ const userSchema = new mongoose.Schema(
     name: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
+      minlength: 2,
+      maxlength: 60
     },
-
-    // Added username to match your Login UI
     username: {
       type: String,
       required: true,
       unique: true,
       trim: true,
-      lowercase: true
+      lowercase: true,
+      minlength: 3,
+      maxlength: 30,
+      match: /^[a-z0-9_.-]+$/
     },
-
     email: {
       type: String,
       required: true,
       unique: true,
       lowercase: true,
-      trim: true
+      trim: true,
+      maxlength: 254,
+      match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     },
-
     password: {
       type: String,
-      required: true
+      required: true,
+      select: false
     },
-
     phone: {
       type: String,
-      default: ""
+      default: "",
+      maxlength: 30
     },
-
     dob: {
       type: String,
-      default: ""
+      default: "",
+      maxlength: 20
     },
-
     gender: {
       type: String,
       enum: ["male", "female", "other"],
       default: "other"
     },
-
     avatar: {
-      type: String, // image URL or base64
-      default: ""
+      type: String,
+      default: "",
+      maxlength: 2000
     },
-
-    // 🔥 Expense Estimator Budget
     budget: {
       type: String,
-      enum: ["comfort", "premium", null], // Allow null for new users
+      enum: ["comfort", "premium", null],
       default: null
     },
-    
     bio: {
       type: String,
       default: "",
-      maxLength: 200
+      trim: true,
+      maxlength: 200
     },
-    
-    // ⭐ Favorites (list of place keys from City Guide)
     favorites: {
       type: [String],
       default: []
     },
-
-    // 🏆 Badges (unlocked achievements)
     badges: [{
-      name: String,
-      icon: String,
+      name: { type: String, required: true, maxlength: 80 },
+      icon: { type: String, default: "", maxlength: 40 },
       date: { type: Date, default: Date.now },
-      description: String
+      description: { type: String, default: "", maxlength: 200 }
     }],
-
-    // 🔒 Password Reset Fields
-    resetPasswordToken: String,
-    resetPasswordExpires: Date
+    resetPasswordToken: {
+      type: String,
+      select: false
+    },
+    resetPasswordExpires: {
+      type: Date,
+      select: false
+    }
   },
   {
     timestamps: true,
     collection: "users"
   }
 );
-
 
 module.exports = mongoose.model("User", userSchema);
