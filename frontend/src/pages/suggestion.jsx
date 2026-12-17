@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
 import ExpenseEstimator from "./ExpenseEstimator";
+import { loadGoogleMaps } from "../utils/LoadGoogleMaps";
 import "../styles/suggestion.css";
-
-const GOOGLE_KEY = "AIzaSyBOXYLhLbF6Y4pGHdmVv8tRaxAxL0v5e1E";
 
 const BUDGET_MAPPING = {
   comfort: {
@@ -54,16 +53,9 @@ export default function Suggestion() {
   }, [budget]);
 
   useEffect(() => {
-    if (window.google?.maps?.places) {
-      setGoogleApi(window.google);
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_KEY}&libraries=places`;
-    script.async = true;
-    script.defer = true;
-    script.onload = () => setGoogleApi(window.google);
-    document.head.appendChild(script);
+    loadGoogleMaps()
+      .then((google) => setGoogleApi(google))
+      .catch((err) => console.error("Maps load error:", err));
   }, []);
 
   useEffect(() => {

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0B1120; font-family: sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .zoom-box {
+    position: fixed; right: 10px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 10;
+  }
+  .zbtn {
+    width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(15, 23, 42, 0.88); color: #F8FAFC; font-size: 18px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .popup {
+    position: fixed; left: 10px; right: 54px; bottom: 12px;
+    background: rgba(11, 17, 32, 0.94); border: 1px solid rgba(250, 204, 21, 0.55);
+    border-radius: 12px; padding: 8px 12px; color: #F8FAFC; font-size: 12px;
+    display: none; z-index: 10; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  }
+  .popup b { color: #FACC15; font-size: 13px; display: block; margin-bottom: 2px; }
+  .attr {
+    position: fixed; left: 8px; top: 8px; background: rgba(11,17,32,0.72);
+    color: #94A3B8; font-size: 9px; padding: 2px 6px; border-radius: 6px; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div class="attr" id="attr">Live Map · OSM / Carto</div>
+<div class="popup" id="popup"></div>
+<div class="zoom-box">
+  <button class="zbtn" id="zin">+</button>
+  <button class="zbtn" id="zout">−</button>
+</div>
+<script>
+(function() {
+  const canvas = document.getElementById('map');
+  const ctx = canvas.getContext('2d');
+  const popup = document.getElementById('popup');
+
+  let centerLat = 19.0760, centerLng = 72.8777, zoom = 13;
+  let dpr = window.devicePixelRatio || 1;
+  let W = 0, H = 0;
+  let markers = []; // {lat, lng, title, sub, color}
+  let routePts = []; // [[lat,lng], ...]
+  let routeColor = '#38BDF8';
+  let userLoc = null; // {lat, lng}
+  const tileCache = new Map();
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    render();
+  }
+  window.addEventListener('resize', resize);
+
+  function lng2x(lng, z) { return (lng + 180) / 360 * Math.pow(2, z) * 256; }
+  function lat2y(lat, z) {
+    const rad = Math.max(-85, Math.min(85, lat)) * Math.PI / 180;
+    return (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * Math.pow(2, z) * 256;
+  }
+  function x2lng(x, z) { return x / (Math.pow(2, z) * 256) * 360 - 180; }
+  function y2lat(y, z) {
+    const n = Math.PI - 2 * Math.PI * y / (Math.pow(2, z) * 256);
+    return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+  }
+
+  function latLngToScreen(lat, lng) {
+    const cx = lng2x(centerLng, zoom), cy = lat2y(centerLat, zoom);
+    const px = lng2x(lng, zoom), py = lat2y(lat, zoom);
+    return { x: W / 2 + (px - cx), y: H / 2 + (py - cy) };
+  }
+
+  function getTile(z, tx, ty) {
+    const maxT = Math.pow(2, z);
+    const wx = ((tx % maxT) + maxT) % maxT;
+    if (ty < 0 || ty >= maxT) return null;
+    const key = z + '/' + wx + '/' + ty;
+    if (tileCache.has(key)) return tileCache.get(key);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const sub = ['a', 'b', 'c', 'd'][(wx + ty) % 4];
+    img.src = 'https://' + sub + '.basemaps.cartocdn.com/rastertiles/voyager/' + z + '/' + wx + '/' + ty + '.png';
+    img.onerror = function() {
+      if (!img._triedOsm) {
+        img._triedOsm = true;
+        img.src = 'https://tile.openstreetmap.org/' + z + '/' + wx + '/' + ty + '.png';
+      }
+    };
+    img.onload = function() { requestAnimationFrame(render); };
+    tileCache.set(key, img);
+    if (tileCache.size > 160) {
+      const firstKey = tileCache.keys().next().value;
+      tileCache.delete(firstKey);
+    }
+    return img;
+  }
+
+  function render() {
+    if (!W || !H) return;
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(0, 0, W, H);
+
+    const zInt = Math.max(3, Math.min(18, Math.round(zoom)));
+    const cx = lng2x(centerLng, zInt), cy = lat2y(centerLat, zInt);
+    const leftPx = cx - W / 2, topPx = cy - H / 2;
+    const startTx = Math.floor(leftPx / 256), endTx = Math.floor((leftPx + W) / 256);
+    const startTy = Math.floor(topPx / 256), endTy = Math.floor((topPx + H) / 256);
+
+    for (let tx = startTx; tx <= endTx; tx++) {
+      for (let ty = startTy; ty <= endTy; ty++) {
+        const dx = Math.floor(tx * 256 - leftPx);
+        const dy = Math.floor(ty * 256 - topPx);
+        const img = getTile(zInt, tx, ty);
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.drawImage(img, dx, dy, 256, 256);
+        } else {
+          ctx.fillStyle = '#132038';
+          ctx.fillRect(dx, dy, 256, 256);
+          ctx.strokeStyle = 'rgba(56,189,248,0.08)';
+          ctx.strokeRect(dx, dy, 256, 256);
+        }
+      }
+    }
+
+    // Route polyline
+    if (routePts && routePts.length >= 2) {
+      ctx.save();
+      ctx.beginPath();
+      routePts.forEach((pt, idx) => {
+        const p = latLngToScreen(pt[0], pt[1]);
+        if (idx === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.strokeStyle = routeColor || '#38BDF8';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // User location blue pulse
+    if (userLoc) {
+      const up = latLngToScreen(userLoc.lat, userLoc.lng);
+      ctx.beginPath();
+      ctx.arc(up.x, up.y, 13, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(up.x, up.y, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#0284C7';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.stroke();
+    }
+
+    // Markers
+    markers.forEach((m, idx) => {
+      const p = latLngToScreen(m.lat, m.lng);
+      m._sx = p.x; m._sy = p.y;
+      ctx.save();
+      // Drop shadow
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 2, 7, 3, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fill();
+
+      // Pin teardrop
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 14, 10, Math.PI, 0, false);
+      ctx.lineTo(p.x, p.y);
+      ctx.closePath();
+      ctx.fillStyle = m.color || (idx === 0 ? '#0EA5E9' : '#EF4444');
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.stroke();
+
+      // Inner white/gold dot
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 14, 3.8, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  // Pan + Tap interactions
+  let dragging = false, moved = false, lastX = 0, lastY = 0, pinchDist = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    dragging = true; moved = false; lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+    lastX = e.clientX; lastY = e.clientY;
+    const cx = lng2x(centerLng, zoom) - dx;
+    const cy = lat2y(centerLat, zoom) - dy;
+    centerLng = x2lng(cx, zoom);
+    centerLat = Math.max(-85, Math.min(85, y2lat(cy, zoom)));
+    render();
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    dragging = false;
+    if (!moved) {
+      let hit = null, hitIdx = -1, best = 28;
+      markers.forEach((m, idx) => {
+        const d = Math.hypot((m._sx || -999) - e.clientX, (m._sy || -999) - 10 - e.clientY);
+        if (d < best) { best = d; hit = m; hitIdx = idx; }
+      });
+      if (hit) {
+        popup.innerHTML = '<b>' + esc(hit.title || 'Location') + '</b>' + esc(hit.sub || '');
+        popup.style.display = 'block';
+        if (window.AndroidBridge && window.AndroidBridge.onMarkerClick) {
+          window.AndroidBridge.onMarkerClick(hitIdx);
+        }
+      } else {
+        popup.style.display = 'none';
+      }
+    }
+  });
+  canvas.addEventListener('pointercancel', () => { dragging = false; });
+
+  document.getElementById('zin').onclick = () => { zoom = Math.min(18, zoom + 1); render(); };
+  document.getElementById('zout').onclick = () => { zoom = Math.max(4, zoom - 1); render(); };
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  window.LocalMap = {
+    setCenter: function(lat, lng, z) {
+      centerLat = lat; centerLng = lng;
+      if (z) zoom = z;
+      render();
+    },
+    setUserLocation: function(lat, lng) {
+      userLoc = { lat: lat, lng: lng };
+      render();
+    },
+    setMarkers: function(arr) {
+      markers = Array.isArray(arr) ? arr : [];
+      if (markers.length > 0 && markers[0].title) {
+        popup.innerHTML = '<b>' + esc(markers[0].title) + '</b>' + esc(markers[0].sub || '');
+        popup.style.display = 'block';
+      } else {
+        popup.style.display = 'none';
+      }
+      render();
+    },
+    setRoute: function(pts, color) {
+      routePts = Array.isArray(pts) ? pts : [];
+      if (color) routeColor = color;
+      if (routePts.length >= 2) {
+        let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+        routePts.forEach(p => {
+          minLat = Math.min(minLat, p[0]); maxLat = Math.max(maxLat, p[0]);
+          minLng = Math.min(minLng, p[1]); maxLng = Math.max(maxLng, p[1]);
+        });
+        centerLat = (minLat + maxLat) / 2;
+        centerLng = (minLng + maxLng) / 2;
+        const span = Math.max(maxLat - minLat, maxLng - minLng);
+        if (span < 0.008) zoom = 15;
+        else if (span < 0.025) zoom = 14;
+        else if (span < 0.06) zoom = 13;
+        else if (span < 0.14) zoom = 12;
+        else zoom = 11;
+      }
+      render();
+    }
+  };
+  resize();
+})();
+</script>
+</body>
+</html>

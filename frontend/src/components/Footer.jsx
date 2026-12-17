@@ -39,6 +39,7 @@ const Footer = () => {
                 <li><Link to="/nearby">{t("nearby_places")}</Link></li>
                 <li><Link to="/plan">{t("plan_journey")}</Link></li>
                 <li><Link to="/city">{t("city_guide")}</Link></li>
+                <li><Link to="/helpline">SOS & Helpline</Link></li>
               </ul>
             </div>
             <div className="footer-link-group">

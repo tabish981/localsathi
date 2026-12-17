@@ -4,14 +4,17 @@ import { translations } from "../i18n/translations";
 const LanguageContext = createContext();
 
 export const LanguageProvider = ({ children }) => {
-  const [language, setLanguage] = useState(localStorage.getItem("language") || "English");
+  const [language, setLanguage] = useState(() => {
+    const saved = localStorage.getItem("language");
+    return saved && translations[saved] ? saved : "English";
+  });
 
   useEffect(() => {
     localStorage.setItem("language", language);
   }, [language]);
 
   const t = (key) => {
-    return translations[language][key] || key;
+    return translations[language]?.[key] || translations.English?.[key] || key;
   };
 
   return (

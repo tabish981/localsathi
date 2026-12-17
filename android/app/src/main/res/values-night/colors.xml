@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand Default Dark Navy + Gold -->
+    <color name="bg_primary">#0B1120</color>
+    <color name="bg_secondary">#111C33</color>
+    <color name="bg_card">#152038</color>
+    <color name="bg_card_elevated">#1E293B</color>
+    <color name="surface_card">#141E36</color>
+    <color name="surface_subtle">#1A2742</color>
+    <color name="surface_hero">#1C2946</color>
+    <color name="outline_subtle">#2D3E5E</color>
+
+    <color name="brand_blue">#2563EB</color>
+    <color name="brand_gold">#FFD700</color>
+    <color name="brand_amber">#F59E0B</color>
+    <color name="accent_gold_on_surface">#FFD700</color>
+    <color name="brand_title_prefix">#FFFFFF</color>
+
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#CBD5E1</color>
+    <color name="text_muted">#94A3B8</color>
+    <color name="text_dark">#0F172A</color>
+
+    <color name="sos_red">#EF4444</color>
+    <color name="sos_red_dark">#B91C1C</color>
+    <color name="sos_surface">#3B141A</color>
+    <color name="sos_text">#FECACA</color>
+    <color name="success_green">#22C55E</color>
+    <color name="info_cyan">#38BDF8</color>
+    <color name="border_subtle">#2D3E5E</color>
+    <color name="white">#FFFFFF</color>
+    <color name="nav_active_bg">#28FFD700</color>
+    <color name="nav_inactive_tint">#94A3B8</color>
+    <color name="nav_active_tint">#FFD700</color>
+</resources>

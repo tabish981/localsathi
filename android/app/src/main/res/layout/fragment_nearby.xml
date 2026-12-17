@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface">
+
+    <!-- Map Canvas (~45% top area always visible above peeked sheet) -->
+    <FrameLayout
+        android:id="@+id/nearbyMapFrame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <FrameLayout
+            android:id="@+id/nearbyGoogleContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <WebView
+            android:id="@+id/nearbyOsmWeb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <!-- Map-Layer & GPS Floating IconButtons (48x48dp touch targets) -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_margin="@dimen/space_md"
+            android:orientation="vertical">
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.LocalSathi.Card.Standard"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                app:cardCornerRadius="14dp">
+
+                <ImageButton
+                    android:id="@+id/tvNearbyMapToggle"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/map_layer_toggle"
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_layers"
+                    app:tint="@color/accent_gold_on_surface" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <Space android:layout_width="1dp" android:layout_height="@dimen/space_sm" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.LocalSathi.Card.Standard"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                app:cardCornerRadius="14dp">
+
+                <ImageButton
+                    android:id="@+id/btnNearbyMyLoc"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/my_location"
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_gps"
+                    app:tint="@color/info_cyan" />
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Draggable BottomSheetBehavior List -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/nearbyBottomSheet"
+        style="@style/Widget.LocalSathi.Card.Standard"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:behavior_hideable="false"
+        app:cardCornerRadius="@dimen/radius_sheet"
+        app:cardElevation="10dp"
+        app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/space_lg"
+            android:paddingTop="@dimen/space_sm">
+
+            <View
+                android:layout_width="40dp"
+                android:layout_height="4dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="@dimen/space_sm"
+                android:background="@color/outline_subtle" />
+
+            <!-- Search Bar -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="@string/nearby_search_hint"
+                    app:boxCornerRadiusBottomEnd="@dimen/radius_chip"
+                    app:boxCornerRadiusBottomStart="@dimen/radius_chip"
+                    app:boxCornerRadiusTopEnd="@dimen/radius_chip"
+                    app:boxCornerRadiusTopStart="@dimen/radius_chip"
+                    app:startIconDrawable="@drawable/ic_search"
+                    app:startIconTint="?attr/colorOnSurfaceVariant">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etNearbySearch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:minHeight="48dp"
+                        android:textAppearance="@style/TextAppearance.LocalSathi.Body"
+                        android:textColor="?attr/colorOnSurface" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <Space android:layout_width="@dimen/space_sm" android:layout_height="1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnNearbySearch"
+                    style="@style/Widget.LocalSathi.Button.Primary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/nearby_go" />
+            </LinearLayout>
+
+            <!-- Radius Slider (1-20 km) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvNearbyRadiusLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.LocalSathi.Label"
+                    android:textColor="@color/accent_gold_on_surface" />
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/sliderNearbyRadius"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_sm"
+                    android:layout_weight="1"
+                    android:stepSize="1"
+                    android:value="2"
+                    android:valueFrom="1"
+                    android:valueTo="20"
+                    app:thumbColor="@color/brand_gold"
+                    app:trackColorActive="@color/brand_gold" />
+            </LinearLayout>
+
+            <!-- Category ChipGroup -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/cgNearbyCategories"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:selectionRequired="false"
+                    app:singleLine="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/btnFilterTransport"
+                        style="@style/Widget.LocalSathi.Chip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:checked="true"
+                        android:text="@string/filter_transport"
+                        app:chipIcon="@drawable/ic_train"
+                        app:chipIconTint="@color/chip_text_selector" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/btnFilterFood"
+                        style="@style/Widget.LocalSathi.Chip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/filter_food"
+                        app:chipIcon="@drawable/ic_food"
+                        app:chipIconTint="@color/chip_text_selector" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/btnFilterHotels"
+                        style="@style/Widget.LocalSathi.Chip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/filter_hotels"
+                        app:chipIcon="@drawable/ic_hotel"
+                        app:chipIconTint="@color/chip_text_selector" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/btnFilterLocal"
+                        style="@style/Widget.LocalSathi.Chip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/filter_local"
+                        app:chipIcon="@drawable/ic_market"
+                        app:chipIconTint="@color/chip_text_selector" />
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
+
+            <!-- Offline / Status Banner -->
+            <TextView
+                android:id="@+id/tvNearbyOfflineBanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                android:text="@string/nearby_offline_msg"
+                android:textAppearance="@style/TextAppearance.LocalSathi.Label"
+                android:textColor="@color/info_cyan"
+                android:visibility="gone" />
+
+            <!-- Skeleton Loading Cards -->
+            <LinearLayout
+                android:id="@+id/llNearbySkeleton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="112dp"
+                    android:background="@color/surface_subtle" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="112dp"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:background="@color/surface_subtle" />
+            </LinearLayout>
+
+            <!-- Empty State -->
+            <TextView
+                android:id="@+id/tvNearbyEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_lg"
+                android:gravity="center"
+                android:text="@string/nearby_empty"
+                android:textAppearance="@style/TextAppearance.LocalSathi.Body"
+                android:visibility="gone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvNearbyPlaces"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="@dimen/space_sm"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:paddingBottom="96dp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

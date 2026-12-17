@@ -20,6 +20,8 @@ import TermsOfUse from "./pages/TermsOfUse";
 import ChangePassword from "./pages/ChangePassword";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
+import Helpline from "./pages/Helpline";
+import AppNav from "./components/AppNav";
 
 import { LanguageProvider } from "./context/LanguageContext";
 
@@ -44,6 +46,7 @@ export default function App() {
   return (
     <LanguageProvider>
       <Router>
+        <AppNav />
         <Routes>
           {/* ROOT REDIRECT */}
           <Route path="/" element={<Home />} />
@@ -64,6 +67,7 @@ export default function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/expense" element={<ExpenseEstimator />} />
           <Route path="/feedback" element={<Feedback />} />
+          <Route path="/helpline" element={<Helpline />} />
 
           {/* Settings page */}
           <Route

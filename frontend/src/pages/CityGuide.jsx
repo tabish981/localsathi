@@ -1,54 +1,93 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { PLACES } from "../data/places";
 import "../styles/cityGuide.css";
 
-const Flashcard = ({ place, isFavorite, onToggleFavorite }) => {
+const CATEGORIES = [
+  "All",
+  "Beaches",
+  "Heritage",
+  "Temples",
+  "Markets",
+  "Nature & Parks",
+  "Culture & Hangouts"
+];
+
+const Flashcard = ({ place, isFavorite, onToggleFavorite, onPlanRoute }) => {
   const { t } = useLanguage();
   const [isFlipped, setIsFlipped] = useState(false);
   const name = t(`${place.key}_title`);
   const desc = t(`${place.key}_desc`);
 
   return (
-    <motion.div 
+    <motion.div
       layout
       initial={{ opacity: 0, scale: 0.9 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.9 }}
       whileHover={{ y: -5 }}
       transition={{ duration: 0.3 }}
-      className={`flashcard ${isFlipped ? "flipped" : ""}`} 
+      className={`flashcard ${isFlipped ? "flipped" : ""}`}
       onClick={() => setIsFlipped(!isFlipped)}
     >
       <div className="flashcard-inner">
         <div className="flashcard-front">
-          <div 
-            className={`fav-heart ${isFavorite ? "active" : ""}`} 
-            onClick={(e) => { e.stopPropagation(); onToggleFavorite(); }}
+          <div
+            className={`fav-heart ${isFavorite ? "active" : ""}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleFavorite();
+            }}
           >
             {isFavorite ? "❤️" : "🤍"}
           </div>
+          <div className="front-badges-row">
+            <span className="region-tag">{place.region}</span>
+            <span className="category-chip-front">{place.category}</span>
+          </div>
           <img src={place.image} alt={name} loading="lazy" />
           <h3 className="front-title">{name}</h3>
-          <span className="region-tag">{place.region}</span>
         </div>
 
         <div className="flashcard-back">
           <div className="back-content">
             <h3>{name}</h3>
-            <p>{desc}</p>
+            <p className="back-desc-text">{desc}</p>
+
+            <div className="flashcard-meta-grid">
+              <div><strong>⏰ Best Time:</strong> {place.bestTime}</div>
+              <div><strong>🎟️ Entry:</strong> {place.entryFee}</div>
+              <div><strong>🚆 Nearest Stn:</strong> {place.nearestStation}</div>
+            </div>
+
+            {place.advisory && (
+              <div className="flashcard-advisory">{place.advisory}</div>
+            )}
           </div>
-          <a 
-            className="direction-btn"
-            href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {t("get_directions") || "Get Directions"}
-          </a>
+
+          <div className="flashcard-back-actions">
+            <button
+              type="button"
+              className="plan-route-card-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                onPlanRoute(name);
+              }}
+            >
+              Plan Route Here
+            </button>
+            <a
+              className="direction-btn"
+              href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {t("get_directions") || "Get Directions"}
+            </a>
+          </div>
         </div>
       </div>
     </motion.div>
@@ -237,8 +276,12 @@ const MumbaiMap = ({ activeRegion, onRegionClick }) => {
 
 export default function CityGuide() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { t } = useLanguage();
   const [selectedRegion, setSelectedRegion] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [searchTerm, setSearchTerm] = useState(location.state?.searchQuery || "");
   const [userFavorites, setUserFavorites] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [showReviewModal, setShowReviewModal] = useState(false);
@@ -248,10 +291,20 @@ export default function CityGuide() {
   const userId = localStorage.getItem("userId");
   const token = localStorage.getItem("token");
 
-  // Filtered places based on map selection
-  const filteredPlaces = selectedRegion 
-    ? PLACES.filter(p => p.region === selectedRegion) 
-    : PLACES;
+  const filteredPlaces = PLACES.filter((p) => {
+    if (selectedRegion && p.region !== selectedRegion) return false;
+    if (selectedCategory !== "All" && p.category !== selectedCategory) return false;
+    if (favoritesOnly && !userFavorites.includes(p.key)) return false;
+    if (searchTerm.trim()) {
+      const q = searchTerm.trim().toLowerCase();
+      const title = (t(`${p.key}_title`) || p.key).toLowerCase();
+      const station = (p.nearestStation || "").toLowerCase();
+      if (!title.includes(q) && !p.region.toLowerCase().includes(q) && !station.includes(q)) {
+        return false;
+      }
+    }
+    return true;
+  });
 
   // 🔄 Fetch real favorites & reviews on load
   useEffect(() => {
@@ -338,7 +391,7 @@ export default function CityGuide() {
         body: JSON.stringify({
           placeId: "general_mumbai",
           placeName: "Mumbai Guide",
-          userName: localStorage.getItem("username") || "Explorer",
+          userName: localStorage.getItem("userName") || localStorage.getItem("username") || "Explorer",
           rating: newReview.rating,
           comment: newReview.comment
         })
@@ -371,18 +424,81 @@ export default function CityGuide() {
       
       <MumbaiMap activeRegion={selectedRegion} onRegionClick={setSelectedRegion} />
 
+      {/* SEARCH, CATEGORY FILTERS & FAVORITES TOGGLE */}
+      <div className="city-filters-bar">
+        <div className="city-search-row">
+          <input
+            type="text"
+            className="city-search-input"
+            placeholder="Search places, areas, or nearest station (e.g., Bandra, Beach, CSMT)..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          <button
+            type="button"
+            className={`fav-only-btn ${favoritesOnly ? "active" : ""}`}
+            onClick={() => setFavoritesOnly((prev) => !prev)}
+          >
+            {favoritesOnly ? "❤️ Favorites Only" : "🤍 Favorites"}
+          </button>
+        </div>
+
+        <div className="category-pills-row">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              className={`category-filter-pill ${selectedCategory === cat ? "active" : ""}`}
+              onClick={() => setSelectedCategory(cat)}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="tide-crowd-notice">
+          🌊 <strong>Mumbai Tide & Day Notice:</strong> Beaches & Haji Ali depend on tide levels (especially during monsoon); Elephanta Caves, Kanheri Caves & National Park are <strong>closed Mondays</strong>. Tap any card to flip for timings & route planning.
+        </div>
+      </div>
+
       <motion.div layout className="city-grid">
         <AnimatePresence mode="popLayout">
           {filteredPlaces.map((place) => (
-            <Flashcard 
-              key={place.key} 
-              place={place} 
+            <Flashcard
+              key={place.key}
+              place={place}
               isFavorite={userFavorites.includes(place.key)}
               onToggleFavorite={() => toggleFavorite(place.key)}
+              onPlanRoute={(placeName) =>
+                navigate("/plan", {
+                  state: {
+                    toQuery: placeName,
+                    toCoords: { lat: place.lat, lng: place.lng }
+                  }
+                })
+              }
             />
           ))}
         </AnimatePresence>
       </motion.div>
+
+      {filteredPlaces.length === 0 && (
+        <div className="city-empty-results">
+          <p>No places match your current filters. Try clearing your region or category filter.</p>
+          <button
+            type="button"
+            className="reset-city-filters-btn"
+            onClick={() => {
+              setSelectedRegion(null);
+              setSelectedCategory("All");
+              setFavoritesOnly(false);
+              setSearchTerm("");
+            }}
+          >
+            Reset Filters
+          </button>
+        </div>
+      )}
 
       <section className="community-section">
         <div className="community-header">

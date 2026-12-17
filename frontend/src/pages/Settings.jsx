@@ -150,7 +150,7 @@ const Settings = ({ isDarkMode, setIsDarkMode }) => {
                 <option value="English">English</option>
                 <option value="Hindi">हिन्दी (Hindi)</option>
                 <option value="Spanish">Español (Spanish)</option>
-                <option value="French">Français (French)</option>
+                <option value="Marathi">मराठी (Marathi)</option>
                 <option value="German">Deutsch (German)</option>
               </select>
             </div>

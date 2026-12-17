@@ -251,23 +251,23 @@
   cursor: not-allowed;
 }
 /* RESPONSIVE */
-@media (max-width: 600px) {
+@media (max-width: 900px) {
   .ls-bot-root {
-    bottom: 20px;
-    right: 20px;
+    bottom: 82px;
+    right: 16px;
   }
   .ls-bot-fab {
-    width: 55px;
-    height: 55px;
+    width: 54px;
+    height: 54px;
   }
   .ls-bot-window {
     position: fixed;
-    bottom: 85px;
-    right: 15px;
-    left: 15px;
+    bottom: 146px;
+    right: 14px;
+    left: 14px;
     width: auto;
     max-width: none;
-    height: calc(100vh - 120px);
+    height: calc(100vh - 175px);
     max-height: none;
     border-radius: 20px;
   }

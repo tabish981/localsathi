@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
+    android:orientation="vertical"
+    android:padding="@dimen/space_lg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/btnBackSuggestions"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/back"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_back"
+            app:tint="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/suggestions"
+            android:textAppearance="@style/TextAppearance.LocalSathi.Title" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnOpenEstimatorFromSug"
+            style="@style/Widget.LocalSathi.Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/budget_short" />
+    </LinearLayout>
+
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.LocalSathi.Card.Hero"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm">
+
+        <TextView
+            android:id="@+id/tvBudgetBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="@dimen/space_md"
+            android:textAppearance="@style/TextAppearance.LocalSathi.Subtitle"
+            android:textColor="@color/accent_gold_on_surface" />
+    </com.google.android.material.card.MaterialCardView>
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/cgSugTabs"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/btnSugDining"
+                style="@style/Widget.LocalSathi.Chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:checked="true"
+                android:text="@string/sug_dining"
+                app:chipIcon="@drawable/ic_food"
+                app:chipIconTint="@color/chip_text_selector" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/btnSugTransport"
+                style="@style/Widget.LocalSathi.Chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/sug_transport"
+                app:chipIcon="@drawable/ic_train"
+                app:chipIconTint="@color/chip_text_selector" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/btnSugRelax"
+                style="@style/Widget.LocalSathi.Chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/sug_relax"
+                app:chipIcon="@drawable/ic_nature"
+                app:chipIconTint="@color/chip_text_selector" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/btnSugStay"
+                style="@style/Widget.LocalSathi.Chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/sug_stay"
+                app:chipIcon="@drawable/ic_hotel"
+                app:chipIconTint="@color/chip_text_selector" />
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
+
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/pbSugLoading"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="@dimen/space_lg"
+        android:indeterminate="true"
+        android:visibility="gone"
+        app:indicatorColor="@color/brand_gold" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvSuggestions"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/space_sm"
+        android:layout_weight="1" />
+</LinearLayout>

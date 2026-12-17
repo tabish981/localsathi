@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
+import { loadGoogleMaps } from "../utils/LoadGoogleMaps";
+import { MdDirections, MdRoute, MdStar, MdDirectionsWalk } from "react-icons/md";
 import "../styles/nearby.css";
-
-const GOOGLE_KEY = "AIzaSyBOXYLhLbF6Y4pGHdmVv8tRaxAxL0v5e1E";
 
 const FILTER_KEYWORDS = {
   transport: "bus stop railway station metro station",
@@ -14,7 +14,9 @@ const FILTER_KEYWORDS = {
 
 export default function Nearby() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { t } = useLanguage();
+
   const [googleApi, setGoogleApi] = useState(null);
   const [map, setMap] = useState(null);
   const [userLoc, setUserLoc] = useState(null);
@@ -23,19 +25,17 @@ export default function Nearby() {
   const [activeFilter, setActiveFilter] = useState(null);
   const [loading, setLoading] = useState(false);
   const [radius, setRadius] = useState(1);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [autocomplete, setAutocomplete] = useState(null);
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
+  const [selectedIndex, setSelectedIndex] = useState(null);
+
+  const infoWindowRef = useRef(null);
+  const markersRef = useRef([]);
+  const autoSearchedRef = useRef(false);
 
   useEffect(() => {
-    if (window.google?.maps?.places) {
-      setGoogleApi(window.google);
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_KEY}&libraries=places`;
-    script.async = true;
-    script.onload = () => setGoogleApi(window.google);
-    document.body.appendChild(script);
+    loadGoogleMaps()
+      .then((google) => setGoogleApi(google))
+      .catch((err) => console.error("Google Maps load error:", err));
   }, []);
 
   useEffect(() => {
@@ -48,8 +48,10 @@ export default function Nearby() {
           center: loc,
           zoom: 15,
           mapTypeControl: false,
-          streetViewControl: false,
+          streetViewControl: false
         });
+
+        infoWindowRef.current = new googleApi.maps.InfoWindow();
 
         new googleApi.maps.Marker({
           position: loc,
@@ -71,18 +73,77 @@ export default function Nearby() {
     );
   }, [googleApi, t]);
 
+  useEffect(() => {
+    const qParam = searchParams.get("q");
+    if (qParam && googleApi && map && userLoc && !autoSearchedRef.current) {
+      autoSearchedRef.current = true;
+      setSearchQuery(qParam);
+      setRadius(5);
+      fetchPlaces(null, 5, qParam);
+    }
+  }, [searchParams, googleApi, map, userLoc]);
+
   const getDistance = (lat, lng) => {
     const R = 6371;
     const dLat = ((lat - userLoc.lat) * Math.PI) / 180;
     const dLng = ((lng - userLoc.lng) * Math.PI) / 180;
-    const a = Math.sin(dLat / 2) ** 2 +
-      Math.cos(userLoc.lat * Math.PI / 180) * Math.cos(lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos((userLoc.lat * Math.PI) / 180) *
+        Math.cos((lat * Math.PI) / 180) *
+        Math.sin(dLng / 2) ** 2;
     return (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(2);
   };
 
   const clearMarkers = () => {
-    markers.forEach((m) => m.setMap(null));
+    markersRef.current.forEach((m) => m.setMap(null));
+    markersRef.current = [];
     setMarkers([]);
+    if (infoWindowRef.current) infoWindowRef.current.close();
+  };
+
+  const focusPlaceOnMap = (place, index, openWindow = true) => {
+    if (!map || !googleApi) return;
+    setSelectedIndex(index);
+
+    const marker = markersRef.current[index];
+    if (!marker) return;
+
+    map.panTo({ lat: place.lat, lng: place.lng });
+    if (map.getZoom() < 15) map.setZoom(15);
+
+    markersRef.current.forEach((m, idx) => {
+      m.setAnimation(idx === index ? googleApi.maps.Animation.BOUNCE : null);
+    });
+
+    if (openWindow && infoWindowRef.current) {
+      const openBadgeHtml =
+        place.isOpen === true
+          ? `<span style="color:#16a34a;font-weight:700;">Open Now</span>`
+          : place.isOpen === false
+          ? `<span style="color:#dc2626;font-weight:700;">Closed</span>`
+          : "";
+      const ratingHtml = place.rating
+        ? `<span>⭐ ${place.rating}${place.ratingCount ? ` (${place.ratingCount})` : ""}</span>`
+        : "";
+
+      infoWindowRef.current.setContent(`
+        <div style="font-family:Inter,sans-serif;max-width:220px;color:#0f172a;padding:2px;">
+          <div style="font-weight:800;font-size:14px;margin-bottom:4px;">${place.name}</div>
+          <div style="font-size:12px;color:#475569;margin-bottom:6px;">${place.address || ""}</div>
+          <div style="display:flex;gap:8px;align-items:center;font-size:12px;margin-bottom:8px;">
+            ${ratingHtml}
+            ${openBadgeHtml}
+          </div>
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}"
+             target="_blank" rel="noopener noreferrer"
+             style="display:inline-block;padding:6px 10px;background:#0f4c81;color:#fff;border-radius:8px;text-decoration:none;font-size:12px;font-weight:700;">
+            Get Directions ↗
+          </a>
+        </div>
+      `);
+      infoWindowRef.current.open(map, marker);
+    }
   };
 
   const fetchPlaces = (category, searchRadius = radius, keyword = null) => {
@@ -90,6 +151,7 @@ export default function Nearby() {
     setActiveFilter(category);
     setLoading(true);
     setPlaces([]);
+    setSelectedIndex(null);
     clearMarkers();
 
     const searchKeyword = keyword || (category ? FILTER_KEYWORDS[category] : "");
@@ -101,39 +163,80 @@ export default function Nearby() {
           setLoading(false);
           return;
         }
-        const processed = results.map((p) => {
-          if (!p.geometry) return null;
-          const lat = p.geometry.location.lat();
-          const lng = p.geometry.location.lng();
-          return { name: p.name, address: p.vicinity, lat, lng, distance: getDistance(lat, lng) };
-        }).filter(p => p && p.distance <= searchRadius).sort((a, b) => a.distance - b.distance);
+        const processed = results
+          .map((p) => {
+            if (!p.geometry) return null;
+            const lat = p.geometry.location.lat();
+            const lng = p.geometry.location.lng();
+            const distStr = getDistance(lat, lng);
+            const distNum = parseFloat(distStr);
+
+            let isOpen = null;
+            try {
+              if (p.opening_hours && typeof p.opening_hours.isOpen === "function") {
+                isOpen = p.opening_hours.isOpen();
+              } else if (p.opening_hours && typeof p.opening_hours.open_now === "boolean") {
+                isOpen = p.opening_hours.open_now;
+              }
+            } catch {
+              isOpen = null;
+            }
+
+            const photo = p.photos?.[0]?.getUrl({ maxWidth: 260, maxHeight: 180 }) || null;
+            const walkMins = Math.max(1, Math.round((distNum / 4.8) * 60));
+
+            return {
+              name: p.name,
+              address: p.vicinity,
+              lat,
+              lng,
+              distance: distStr,
+              distNum,
+              walkMins,
+              rating: p.rating || null,
+              ratingCount: p.user_ratings_total || null,
+              isOpen,
+              photo
+            };
+          })
+          .filter((p) => p && p.distNum <= searchRadius)
+          .sort((a, b) => a.distNum - b.distNum);
 
         const newMarkers = processed.map((p, i) => {
           const marker = new googleApi.maps.Marker({
             position: { lat: p.lat, lng: p.lng },
             map,
             label: (i + 1).toString(),
-            animation: i === 0 ? googleApi.maps.Animation.BOUNCE : null
+            animation: i === 0 ? googleApi.maps.Animation.DROP : null
           });
-          marker.addListener("click", () => openInMaps(p.lat, p.lng));
+          marker.addListener("click", () => focusPlaceOnMap(p, i, true));
           return marker;
         });
 
+        markersRef.current = newMarkers;
         setMarkers(newMarkers);
         setPlaces(processed);
         setLoading(false);
+
+        if (processed.length > 0) {
+          focusPlaceOnMap(processed[0], 0, false);
+        }
       }
     );
   };
 
   const handleSearch = (e) => {
     if (e) e.preventDefault();
-    if (!searchQuery) return;
-    fetchPlaces(null, radius, searchQuery);
+    if (!searchQuery.trim()) return;
+    fetchPlaces(null, radius, searchQuery.trim());
   };
 
   const openInMaps = (lat, lng) => {
-    window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, "_blank");
+    window.open(
+      `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
@@ -158,7 +261,6 @@ export default function Nearby() {
                     <div className="radar-ripple r2"></div>
                     <div className="radar-ripple r3"></div>
                     <div className="radar-sweep"></div>
-                    
                     <div className="radar-blip b1"></div>
                     <div className="radar-blip b2"></div>
                     <div className="radar-blip b3"></div>
@@ -182,6 +284,8 @@ export default function Nearby() {
                         setRadius(newRadius);
                         if (activeFilter) {
                           fetchPlaces(activeFilter, newRadius);
+                        } else if (searchQuery.trim()) {
+                          fetchPlaces(null, newRadius, searchQuery.trim());
                         }
                       }}
                     >
@@ -193,7 +297,9 @@ export default function Nearby() {
                     </select>
                     <span> {t("of_your_location")}</span>
                   </div>
-                ) : (t("finding_location") || "Finding your location...")}
+                ) : (
+                  t("finding_location") || "Finding your location..."
+                )}
               </div>
             </div>
           </div>
@@ -208,9 +314,9 @@ export default function Nearby() {
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                   </svg>
-                  <input 
-                    type="text" 
-                    placeholder={t("search_nearby_placeholder") || "Search for places (e.g. Park, Cafe)..."} 
+                  <input
+                    type="text"
+                    placeholder={t("search_nearby_placeholder") || "Search for places (e.g. Park, Cafe)..."}
                     className="nearby-search-input"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -242,7 +348,7 @@ export default function Nearby() {
                     <svg className="filter-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                   )}
                   <span className="btn-text">
-                    {t(cat) || (cat.charAt(0).toUpperCase() + cat.slice(1))}
+                    {t(cat) || cat.charAt(0).toUpperCase() + cat.slice(1)}
                   </span>
                 </button>
               ))}
@@ -263,26 +369,86 @@ export default function Nearby() {
                 </div>
               )}
 
-              {!loading && places.map((p, i) => (
-                <div key={i} className={`place-item ${i === 0 ? "nearest-card" : ""}`} onClick={() => openInMaps(p.lat, p.lng)}>
-                  <div className="place-header">
-                    <span className="place-index">{i + 1}</span>
-                    <div className="place-main-info">
-                      <div className="place-name">
-                        {p.name}
-                        {i === 0 && <span className="nearest-badge">{t("nearest")}</span>}
+              {!loading &&
+                places.map((p, i) => (
+                  <div
+                    key={`${p.name}-${i}`}
+                    className={`place-item ${i === 0 ? "nearest-card" : ""} ${
+                      selectedIndex === i ? "active-place-card" : ""
+                    }`}
+                    onClick={() => focusPlaceOnMap(p, i, true)}
+                    onMouseEnter={() => focusPlaceOnMap(p, i, false)}
+                  >
+                    <div className="place-card-top">
+                      {p.photo ? (
+                        <img src={p.photo} alt={p.name} className="place-thumb" loading="lazy" />
+                      ) : (
+                        <div className="place-thumb-fallback">{i + 1}</div>
+                      )}
+
+                      <div className="place-main-info">
+                        <div className="place-name">
+                          <span className="place-idx-inline">#{i + 1}</span>
+                          <span>{p.name}</span>
+                          {i === 0 && <span className="nearest-badge">{t("nearest")}</span>}
+                        </div>
+
+                        <div className="place-badges-row">
+                          {p.isOpen === true && <span className="status-badge open">Open Now</span>}
+                          {p.isOpen === false && <span className="status-badge closed">Closed</span>}
+                          {p.rating && (
+                            <span className="rating-pill">
+                              <MdStar size={13} /> {p.rating}
+                              {p.ratingCount ? ` (${p.ratingCount})` : ""}
+                            </span>
+                          )}
+                          <span className="eta-pill">
+                            <MdDirectionsWalk size={13} /> ~{p.walkMins} min
+                          </span>
+                        </div>
+
+                        <div className="place-address">{p.address}</div>
                       </div>
-                      <div className="place-address">{p.address}</div>
+
+                      <div className="place-distance-box">
+                        <div className="dist-val">{p.distance}</div>
+                        <div className="dist-unit">km</div>
+                      </div>
                     </div>
-                    <div className="place-distance-box">
-                      <div className="dist-val">{p.distance}</div>
-                      <div className="dist-unit">km</div>
+
+                    <div className="place-card-actions">
+                      <button
+                        type="button"
+                        className="place-action-btn primary"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openInMaps(p.lat, p.lng);
+                        }}
+                      >
+                        <MdDirections size={16} /> Directions ↗
+                      </button>
+                      <button
+                        type="button"
+                        className="place-action-btn secondary"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate("/plan", {
+                            state: {
+                              fromCoords: userLoc,
+                              fromQuery: "My Current Location",
+                              toQuery: p.address ? `${p.name}, ${p.address}` : p.name,
+                              toCoords: { lat: p.lat, lng: p.lng }
+                            }
+                          });
+                        }}
+                      >
+                        <MdRoute size={16} /> Plan Route
+                      </button>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
 
-              {!loading && places.length === 0 && activeFilter && (
+              {!loading && places.length === 0 && (activeFilter || searchQuery) && (
                 <div className="empty-state">
                   <p>{t("no_results_found")}</p>
                 </div>
