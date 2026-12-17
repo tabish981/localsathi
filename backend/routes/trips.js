@@ -16,6 +16,15 @@ router.post("/", auth, async (req, res) => {
       values[field] = body[field].trim();
     }
 
+    const distance = Number(values.distance);
+    const cost = Number(values.cost);
+    if (
+      !Number.isFinite(distance) || distance < 0 || distance > 10000 ||
+      !Number.isFinite(cost) || cost < 0 || cost > 1000000
+    ) {
+      return res.status(400).json({ message: "Invalid trip distance or cost." });
+    }
+
     const trip = await Trip.create({ ...values, userId: req.user.id });
     return res.status(201).json(trip);
   } catch (err) {
